@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>$BUD.EXE | SYSTEM ONLINE</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --matrix-green: #00ff41;
+            --matrix-dark: #003b00;
+            --matrix-bg: #000000;
+            --alert-red: #ff0000;
+            --pure-white: #ffffff;
+            --font-main: 'VT323', monospace;
+        }
+
+        * { box-sizing: border-box; user-select: none; }
+
+        body {
+            margin: 0; padding: 0;
+            background-color: var(--matrix-bg);
+            color: var(--matrix-green);
+            font-family: var(--font-main);
+            overflow-x: hidden;
+            font-size: 18px;
+        }
+
+        /* --- BACKGROUND MATRIX RAIN --- */
+        #matrix-canvas {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1; opacity: 0.25; pointer-events: none;
+        }
+
+        /* --- CRT OVERLAY --- */
+        .crt::before {
+            content: " ";
+            display: block;
+            position: fixed; top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 999;
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+        }
+
+        /* --- TYPOGRAPHY & UTILS --- */
+        h1, h2, h3 { text-transform: uppercase; font-weight: 400; margin: 0; }
+        .glow { text-shadow: 0 0 8px var(--matrix-green); }
+        .hidden { display: none !important; }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        a { text-decoration: none; color: inherit; }
+        
+        button {
+            background: #000;
+            border: 2px solid var(--matrix-green);
+            color: var(--matrix-green);
+            font-family: var(--font-main);
+            font-size: 1.2rem;
+            padding: 10px 20px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: 0.2s;
+            box-shadow: 0 0 5px var(--matrix-green);
+        }
+        button:hover {
+            background: var(--matrix-green);
+            color: #000;
+            box-shadow: 0 0 20px var(--matrix-green);
+        }
+
+        /* --- HEADER --- */
+        nav {
+            border-bottom: 2px solid var(--matrix-green);
+            background: rgba(0,0,0,0.95);
+            padding: 15px 0;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .nav-content {
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .logo { font-size: 3rem; letter-spacing: 2px; font-weight: bold; }
+
+        /* --- HERO SECTION (GAME) --- */
+        .hero {
+            min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border-bottom: 2px solid var(--matrix-green);
+            padding: 40px 0;
+        }
+
+        /* THE TERMINAL WRAPPER */
+        .terminal-wrapper {
+            width: 1000px;
+            max-width: 95vw;
+            border: 4px double var(--matrix-green);
+            background: #000;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.2);
+            position: relative;
+            display: grid;
+            grid-template-columns: 250px 1fr 250px;
+            gap: 2px;
+        }
+
+        /* PANELS inside Terminal */
+        .panel {
+            padding: 15px;
+            border: 1px solid var(--matrix-dark);
+            display: flex; flex-direction: column;
+        }
+        .panel-header {
+            background: var(--matrix-green);
+            color: #000;
+            padding: 2px 5px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        /* STATS BARS */
+        .stat-row { margin-bottom: 15px; }
+        .progress-border { border: 1px solid var(--matrix-green); height: 20px; padding: 2px; }
+        .progress-fill { height: 100%; width: 100%; background: var(--matrix-green); transition: width 0.2s; }
+
+        /* CANVAS AREA */
+        .game-screen {
+            background: #050505;
+            position: relative;
+            aspect-ratio: 4/3;
+            overflow: hidden;
+            border: 1px solid var(--matrix-green);
+            cursor: crosshair;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            image-rendering: pixelated;
+        }
+        
+        /* OVERLAYS */
+        .overlay-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10;
+            text-align: center;
+        }
+
+        /* GAME CONTROL BUTTONS (Inside Panel) */
+        .control-btns {
+            display: flex; gap: 5px; margin-top: 10px;
+        }
+        .control-btns button { flex: 1; font-size: 1rem; }
+
+        /* SOCIAL BUTTONS (Below Game - UPDATED STYLE) */
+        .social-matrix {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            width: 1000px;
+            max-width: 95vw;
+            margin-top: 30px;
+        }
+        .social-btn {
+            background: #000;
+            border: 2px solid var(--matrix-green);
+            color: var(--matrix-green);
+            font-family: var(--font-main);
+            font-size: 2.5rem; /* Bigger Font */
+            padding: 25px;
+            text-align: center;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(0,255,65,0.3);
+            transition: 0.2s;
+            text-decoration: none;
+            display: flex; justify-content: center; align-items: center;
+            font-weight: bold;
+        }
+        .social-btn:hover {
+            background: var(--matrix-green);
+            color: #000;
+            box-shadow: 0 0 40px var(--matrix-green);
+            transform: translateY(-5px);
+        }
+
+        /* LOGS */
+        .log-box {
+            font-size: 0.9rem; height: 100%; overflow: hidden;
+            display: flex; flex-direction: column-reverse;
+            color: #00aa00;
+        }
+        .log-entry { border-bottom: 1px dashed #004400; padding: 2px 0; }
+
+        /* --- MARQUEE (CAROUSEL - BIGGER) --- */
+        .marquee {
+            background: var(--matrix-green); color: #000;
+            font-size: 6rem; /* SUPER HUGE */
+            padding: 15px 0; 
+            overflow: hidden; white-space: nowrap;
+            border-top: 5px solid #000;
+            border-bottom: 5px solid #000;
+            font-weight: 900;
+            line-height: 1;
+        }
+        .marquee span { display: inline-block; animation: scroll 25s linear infinite; }
+        @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-100%); } }
+
+        /* --- CONTENT SECTIONS --- */
+        .section { padding: 80px 0; border-bottom: 1px solid var(--matrix-dark); background: rgba(0,0,0,0.8); }
+        
+        /* Updated Grid for Stats */
+        .grid-1 { max-width: 800px; margin: 0 auto; text-align: center; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px; margin-top: 40px; }
+        
+        .card {
+            border: 2px solid var(--matrix-green);
+            padding: 30px;
+            background: #000;
+            transition: 0.3s;
+            text-align: center;
+        }
+        .card:hover { transform: translateY(-5px); box-shadow: 5px 5px 0 var(--matrix-green); }
+        .card h1 { font-size: 4rem; margin: 0; line-height: 1; }
+        .card p { font-size: 1.5rem; color: #fff; margin: 10px 0 0 0; }
+        .card small { display: block; margin-top: 10px; color: #aaa; font-size: 1rem; }
+
+        .lore-text { font-size: 1.8rem; line-height: 1.4; color: #eee; }
+
+        footer { padding: 40px 0; text-align: center; border-top: 4px solid var(--matrix-green); background: #000; }
+        .ca-box { 
+            border: 2px dashed var(--matrix-green); padding: 20px; 
+            font-size: 1.5rem; display: inline-block; margin-bottom: 20px; cursor: pointer;
+        }
+        .ca-box:hover { background: var(--matrix-green); color: #000; }
+
+        /* MOBILE FIXES */
+        @media(max-width: 900px) {
+            .terminal-wrapper { grid-template-columns: 1fr; }
+            .hero { padding-top: 0; min-height: auto; }
+            .nav-content { flex-direction: column; gap: 10px; }
+            .social-matrix { grid-template-columns: 1fr; }
+            .marquee { font-size: 3rem; }
+        }
+
+    </style>
+</head>
+<body class="crt">
+
+    <canvas id="matrix-canvas"></canvas>
+
+    <nav>
+        <div class="container nav-content">
+            <div class="logo glow">$BUD.EXE</div>
+            <div style="display:flex; gap:15px;">
+                <button onclick="document.getElementById('about').scrollIntoView()">About</button>
+                <button onclick="document.getElementById('token').scrollIntoView()">Stats</button>
+                <button style="background:var(--matrix-green); color:#000;">BUY $BUD</button>
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div style="text-align:center; margin-bottom:20px;">
+            <h1 class="glow" style="font-size: 4rem;">$BUD IS ONLINE</h1>
+        </div>
+
+        <div class="terminal-wrapper" id="game-container">
+            
+            <div class="panel">
+                <div class="panel-header">VITALS_MONITOR</div>
+                
+                <div class="stat-row">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>RAM_USAGE</span> <span id="txt-ram">100%</span>
+                    </div>
+                    <div class="progress-border"><div id="bar-ram" class="progress-fill"></div></div>
+                </div>
+
+                <div class="stat-row">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>DISK_INTEGRITY</span> <span id="txt-clean">100%</span>
+                    </div>
+                    <div class="progress-border"><div id="bar-clean" class="progress-fill" style="background:#00aaaa;"></div></div>
+                </div>
+
+                <div class="stat-row">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span>CPU_CYCLES</span> <span id="txt-happy">100%</span>
+                    </div>
+                    <div class="progress-border"><div id="bar-happy" class="progress-fill" style="background:#aa00aa;"></div></div>
+                </div>
+
+                <br>
+                <div style="text-align:center; border: 1px solid var(--matrix-green); padding: 10px;">
+                    <div>BLOCK HEIGHT</div>
+                    <div id="score-val" style="font-size: 2rem; font-weight:bold;">0</div>
+                </div>
+            </div>
+
+            <div class="panel" style="padding: 5px; background: #000;">
+                <div class="game-screen" id="canvas-wrapper" tabindex="0">
+                    <canvas id="gCanvas" width="800" height="600"></canvas>
+                    
+                    <div id="start-screen" class="overlay-screen">
+                        <h1 class="glow">BUD.EXE v6.0</h1>
+                        <p>AVOID RED ERRORS. CATCH GREEN PACKETS.</p>
+                        <p style="color:#aaa;">[A] LEFT | [D] RIGHT</p>
+                        <br>
+                        <button onclick="Game.start()">INITIALIZE PROGRAM</button>
+                    </div>
+
+                    <div id="death-screen" class="overlay-screen hidden">
+                        <h1 style="color:var(--alert-red); font-size: 3rem;">FATAL EXCEPTION</h1>
+                        <p id="death-msg">PROCESS TERMINATED</p>
+                        <br>
+                        <button onclick="Game.start()">REBOOT SYSTEM</button>
+                    </div>
+                </div>
+
+                <div class="control-btns">
+                    <button onclick="Game.spawn('ram')">INSTALL RAM</button>
+                    <button onclick="Game.spawn('clean')">DEFRAG</button>
+                    <button onclick="Game.spawn('happy')">EXECUTE</button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-header">KERNEL_LOGS</div>
+                <div id="console" class="log-box">
+                    <div class="log-entry">> System ready...</div>
+                </div>
+            </div>
+
+        </div>
+        
+        <div class="social-matrix">
+            <a href="#" class="social-btn">X (TWITTER)</a>
+            <a href="#" class="social-btn">TELEGRAM</a>
+            <a href="#" class="social-btn">DEXSCREENER</a>
+        </div>
+
+    </section>
+
+    <div class="marquee">
+        <span>
+            $BUD IS LIVE // NO PRESALE // LP BURNT // FEED THE SYSTEM // $BUD IS LIVE // NO PRESALE // LP BURNT // FEED THE SYSTEM //
+        </span>
+    </div>
+
+    <section id="about" class="section">
+        <div class="container">
+            <div class="grid-1">
+                <h2 class="glow" style="font-size: 3rem; margin-bottom: 30px;">WHO IS BUD.EXE?</h2>
+                <p class="lore-text">
+                    A interactive program living on the blockchain. <br>
+                    He gets hungry. He gets bored. <br>
+                    He needs the community to keep him running.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <section id="token" class="section">
+        <div class="container" style="text-align: center;">
+            <h2 class="glow" style="font-size: 3rem; margin-bottom: 50px;">TOKEN SUPPLY</h2>
+            <div class="grid-3">
+                <div class="card">
+                    <h1>1B</h1>
+                    <p>TOTAL SUPPLY</p>
+                    <small>1 Billion $BUD. No inflation, ever.</small>
+                </div>
+                <div class="card">
+                    <h1 style="color:var(--alert-red)">BURNED</h1>
+                    <p>LIQUIDITY</p>
+                    <small>LP tokens sent to dead address.</small>
+                </div>
+                <div class="card">
+                    <h1>0/0</h1>
+                    <p>TAXES</p>
+                    <small>No buy tax. No sell tax.</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="ca-box" onclick="navigator.clipboard.writeText('8s...pump'); alert('CA COPIED TO CLIPBOARD');">
+                CA: 8s3...matrix...pump (CLICK TO COPY)
+            </div>
+            <p style="color: #444; font-size: 0.8rem; margin-top: 20px;">
+                $BUD is a memecoin for entertainment purposes only. 
+                There is no team, no roadmap, only the code.
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        // --- MATRIX RAIN ---
+        const matrixCanvas = document.getElementById('matrix-canvas');
+        const mCtx = matrixCanvas.getContext('2d');
+
+        matrixCanvas.width = window.innerWidth;
+        matrixCanvas.height = window.innerHeight;
+
+        const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+        const fontSize = 16;
+        const columns = matrixCanvas.width/fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            mCtx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            mCtx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+            mCtx.fillStyle = '#0F0';
+            mCtx.font = fontSize + 'px monospace';
+
+            for( let i = 0; i < drops.length; i++ ) {
+                const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                mCtx.fillText(text, i*fontSize, drops[i]*fontSize);
+                if( drops[i]*fontSize > matrixCanvas.height && Math.random() > 0.975 )
+                    drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 30);
+        window.addEventListener('resize', () => {
+             matrixCanvas.width = window.innerWidth;
+             matrixCanvas.height = window.innerHeight;
+        });
+
+        // --- GAME LOGIC ---
+        const Game = {
+            canvas: document.getElementById('gCanvas'),
+            ctx: document.getElementById('gCanvas').getContext('2d'),
+            
+            state: {
+                running: false,
+                ram: 100, clean: 100, happy: 100,
+                score: 0,
+                difficulty: 1
+            },
+            
+            width: 800,
+            height: 600,
+
+            player: { x: 400, y: 520, w: 80, h: 60, speed: 10 },
+            items: [],
+            keys: { left: false, right: false },
+            loopId: null,
+            timerId: null,
+
+            init: function() {
+                // Input Listeners
+                window.addEventListener('keydown', e => {
+                    if(e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') this.keys.left = true;
+                    if(e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') this.keys.right = true;
+                });
+                window.addEventListener('keyup', e => {
+                    if(e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') this.keys.left = false;
+                    if(e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') this.keys.right = false;
+                });
+
+                // Touch Controls
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    const rect = this.canvas.getBoundingClientRect();
+                    const touchX = e.touches[0].clientX - rect.left;
+                    if(touchX < rect.width / 2) this.keys.left = true;
+                    else this.keys.right = true;
+                });
+                this.canvas.addEventListener('touchend', (e) => {
+                    this.keys.left = false;
+                    this.keys.right = false;
+                });
+
+                this.canvas.addEventListener('click', () => this.canvas.focus());
+                this.draw();
+            },
+
+            start: function() {
+                this.state = { running: true, ram: 100, clean: 100, happy: 100, score: 0, difficulty: 1 };
+                this.items = [];
+                this.player.x = 360; 
+                
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('death-screen').classList.add('hidden');
+                
+                this.log("System Initialized...");
+                
+                if(this.loopId) cancelAnimationFrame(this.loopId);
+                this.gameLoop();
+
+                if(this.timerId) clearInterval(this.timerId);
+                this.timerId = setInterval(() => this.tick(), 1000);
+            },
+
+            tick: function() {
+                if(!this.state.running) return;
+                
+                this.state.score++;
+                if(this.state.score % 15 === 0) {
+                    this.state.difficulty += 0.2;
+                    this.log("WARNING: Security Level Increased");
+                }
+
+                const decay = 1.0 * this.state.difficulty;
+                this.applyStat('ram', -decay);
+                this.applyStat('clean', -decay);
+                this.applyStat('happy', -decay);
+
+                this.checkDeath();
+                this.updateUI();
+            },
+
+            spawn: function(type) {
+                if(!this.state.running) return;
+
+                let item = { x: Math.random() * (this.width - 60), y: -50, speed: 4, type: type };
+                
+                if(type === 'ram') { item.text = "[RAM]"; item.color = "#0F0"; item.effect = {ram: 20, clean: 0, happy: 0}; }
+                else if(type === 'clean') { item.text = "[FIX]"; item.color = "#0FF"; item.effect = {ram: -2, clean: 25, happy: 0}; }
+                else if(type === 'happy') { item.text = "[RUN]"; item.color = "#F0F"; item.effect = {ram: -5, clean: 0, happy: 25}; }
+                
+                this.items.push(item);
+            },
+
+            spawnEnemy: function() {
+                const words = ["ERROR", "404", "FAIL", "BUG", "NULL"];
+                const txt = words[Math.floor(Math.random() * words.length)];
+                
+                this.items.push({
+                    x: Math.random() * (this.width - 60),
+                    y: -50,
+                    speed: 3 + (this.state.difficulty * 0.5),
+                    type: 'bad',
+                    text: txt,
+                    color: "#FF0000"
+                });
+            },
+
+            gameLoop: function() {
+                if(!this.state.running) return;
+
+                // Move Player
+                if(this.keys.left) this.player.x -= this.player.speed;
+                if(this.keys.right) this.player.x += this.player.speed;
+                
+                if(this.player.x < 0) this.player.x = 0;
+                if(this.player.x > this.width - this.player.w) this.player.x = this.width - this.player.w;
+
+                // Spawn Enemy
+                if(Math.random() < 0.02 + (this.state.difficulty * 0.005)) this.spawnEnemy();
+
+                // Move Items
+                for(let i = this.items.length - 1; i >= 0; i--) {
+                    let p = this.items[i];
+                    p.y += p.speed;
+
+                    // Collision
+                    if (
+                        this.player.x < p.x + 50 &&
+                        this.player.x + this.player.w > p.x &&
+                        this.player.y < p.y + 30 &&
+                        this.player.y + this.player.h > p.y
+                    ) {
+                        if(p.type === 'bad') {
+                            this.applyStat('ram', -15);
+                            this.applyStat('clean', -15);
+                            this.applyStat('happy', -15);
+                            this.log("DAMAGE SUSTAINED!", "red");
+                            this.shake();
+                        } else {
+                            this.applyStat('ram', p.effect.ram);
+                            this.applyStat('clean', p.effect.clean);
+                            this.applyStat('happy', p.effect.happy);
+                            this.log(`Packet Received: ${p.text}`);
+                        }
+                        this.items.splice(i, 1);
+                        continue;
+                    }
+
+                    if(p.y > this.height) this.items.splice(i, 1);
+                }
+
+                this.draw();
+                this.loopId = requestAnimationFrame(() => this.gameLoop());
+            },
+
+            draw: function() {
+                this.ctx.fillStyle = "#000";
+                this.ctx.fillRect(0, 0, this.width, this.height);
+
+                // Grid
+                this.ctx.strokeStyle = "#003300";
+                this.ctx.lineWidth = 1;
+                for(let i=0; i<this.width; i+=40) { this.ctx.beginPath(); this.ctx.moveTo(i,0); this.ctx.lineTo(i,this.height); this.ctx.stroke(); }
+                for(let i=0; i<this.height; i+=40) { this.ctx.beginPath(); this.ctx.moveTo(0,i); this.ctx.lineTo(this.width,i); this.ctx.stroke(); }
+
+                // Player (White)
+                this.ctx.font = "bold 30px 'VT323'";
+                this.ctx.textAlign = "center";
+                this.ctx.shadowBlur = 15;
+                this.ctx.shadowColor = "#FFF";
+                this.ctx.fillStyle = "#FFF";
+                
+                let face = "( ^ . ^ )";
+                if(this.state.ram < 30 || this.state.clean < 30) face = "( > _ < )";
+                
+                this.ctx.fillText(face, this.player.x + (this.player.w/2), this.player.y + 30);
+                this.ctx.font = "16px monospace";
+                this.ctx.fillStyle = "#0F0";
+                this.ctx.shadowBlur = 0;
+                this.ctx.fillText("BUD_V6", this.player.x + (this.player.w/2), this.player.y + 50);
+
+                // Items
+                this.ctx.font = "bold 24px 'VT323'";
+                for(let p of this.items) {
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.shadowBlur = 10;
+                    this.ctx.shadowColor = p.color;
+                    this.ctx.fillText(p.text, p.x + 20, p.y + 20);
+                }
+                this.ctx.shadowBlur = 0;
+            },
+
+            applyStat: function(key, val) {
+                this.state[key] = Math.max(0, Math.min(100, this.state[key] + val));
+            },
+
+            updateUI: function() {
+                document.getElementById('bar-ram').style.width = this.state.ram + "%";
+                document.getElementById('txt-ram').innerText = Math.floor(this.state.ram) + "%";
+                
+                document.getElementById('bar-clean').style.width = this.state.clean + "%";
+                document.getElementById('txt-clean').innerText = Math.floor(this.state.clean) + "%";
+                
+                document.getElementById('bar-happy').style.width = this.state.happy + "%";
+                document.getElementById('txt-happy').innerText = Math.floor(this.state.happy) + "%";
+                
+                document.getElementById('score-val').innerText = this.state.score;
+            },
+
+            checkDeath: function() {
+                let reason = "";
+                if(this.state.ram <= 0) reason = "MEMORY LEAK";
+                if(this.state.clean <= 0) reason = "DRIVE CORRUPTION";
+                if(this.state.happy <= 0) reason = "PROCESS KILLED";
+
+                if(reason) {
+                    this.state.running = false;
+                    clearInterval(this.timerId);
+                    document.getElementById('death-screen').classList.remove('hidden');
+                    document.getElementById('death-msg').innerText = reason;
+                }
+            },
+
+            shake: function() {
+                const w = document.getElementById('canvas-wrapper');
+                w.style.transform = "translate(5px, 5px)";
+                setTimeout(() => w.style.transform = "translate(-5px, -5px)", 50);
+                setTimeout(() => w.style.transform = "translate(0,0)", 100);
+            },
+
+            log: function(msg, color) {
+                const el = document.getElementById('console');
+                const line = document.createElement('div');
+                line.className = 'log-entry';
+                if(color) line.style.color = color;
+                line.innerText = `> ${msg}`;
+                el.prepend(line);
+                if(el.children.length > 10) el.lastChild.remove();
+            }
+        };
+
+        window.onload = () => Game.init();
+
+    </script>
+</body>
+</html>
